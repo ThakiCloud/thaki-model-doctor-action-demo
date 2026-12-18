@@ -1,0 +1,31 @@
+# Healthy model: BAAI/bge-small-en-v1.5 declares CLS pooling + normalisation and consistent lengths. Must pass.
+name: healthy-model
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  doctor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ThakiCloud/thaki-model-doctor@v0.2.0
+        id: doctor
+        with:
+          model: BAAI/bge-small-en-v1.5
+          revision: 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a
+          checks: pooling,tokenizer,revision
+          args: --expected-pooling cls --expected-normalize true --eval-max-length 512
+          fail-on: fail
+          format: markdown
+          artifact-name: healthy-report
+      - if: always()
+        env:
+          STATUS: ${{ steps.doctor.outputs.status }}
+          CODE: ${{ steps.doctor.outputs.exit-code }}
+        run: echo "status=$STATUS exit-code=$CODE"

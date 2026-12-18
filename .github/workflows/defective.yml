@@ -1,0 +1,32 @@
+# Defective model: prajjwal1/bert-tiny ships no modules.json, so sentence-transformers mean-pools it.
+# Checked against a CLS contract the action must FAIL; this workflow run is expected to be red.
+name: defective-model
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  doctor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ThakiCloud/thaki-model-doctor@v0.2.0
+        id: doctor
+        with:
+          model: prajjwal1/bert-tiny
+          revision: 6f75de8b60a9f8a2fdf7b69cbd86d9e64bcb3837
+          checks: pooling,tokenizer
+          args: --expected-pooling cls
+          fail-on: fail
+          format: markdown
+          artifact-name: defective-report
+      - if: always()
+        env:
+          STATUS: ${{ steps.doctor.outputs.status }}
+          CODE: ${{ steps.doctor.outputs.exit-code }}
+        run: echo "status=$STATUS exit-code=$CODE"
